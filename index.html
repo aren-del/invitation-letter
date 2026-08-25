@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>یه سوال کوچولو 💌</title>
+<style>
+  body, html { margin: 0; padding: 0; height: 100%; font-family: Tahoma, sans-serif; overflow: hidden; background:#000; }
+  #bg-video { position:fixed; right:0; bottom:0; min-width:100%; min-height:100%; object-fit:cover; z-index:-1; }
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:0; }
+  .container { position:relative; z-index:1; display:flex; justify-content:center; align-items:center; height:100vh; padding:20px; box-sizing:border-box; }
+  .card { background:rgba(255,255,255,.12); backdrop-filter:blur(25px); -webkit-backdrop-filter:blur(25px); border:1px solid rgba(255,255,255,.25); border-radius:30px; padding:40px 30px; width:100%; max-width:350px; color:#fff; text-align:center; box-shadow:0 15px 35px rgba(0,0,0,.5); }
+  .page { display:none; animation:fadeIn .5s ease forwards; }
+  .active { display:block; }
+  @keyframes fadeIn { from {opacity:0;transform:translateY(10px)} to {opacity:1;transform:translateY(0)} }
+  h2 { font-size:1.6rem; margin-bottom:20px; }
+  p { font-size:1.1rem; margin-bottom:20px; }
+  .btn-container { position:relative; height:150px; margin-top:20px; }
+  button { border:none; border-radius:15px; cursor:pointer; font-weight:bold; transition:all .3s ease; }
+  #btn-yes { background:#ff4d4d; color:#fff; padding:12px 25px; font-size:1rem; z-index:10; position:relative; }
+  #btn-no { background:#eee; color:#333; padding:12px 25px; position:absolute; left:50%; transform:translateX(-50%); top:50%; }
+  .date-row { display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:8px; margin:10px 0; }
+  input, select { width:100%; padding:12px; margin:5px 0; border-radius:12px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.15); color:#fff; font-family:inherit; outline:none; box-sizing:border-box; }
+  select option { background:#333; color:#fff; }
+  #selected-weekday { min-height:1.5em; margin:8px 0 12px; font-size:.95rem; }
+  .grid-options { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:15px; }
+  .option-item { background:rgba(255,255,255,.1); padding:15px 5px; border-radius:15px; font-size:.9rem; cursor:pointer; border:1px solid rgba(255,255,255,.1); }
+  .option-item:hover { background:rgba(255,255,255,.25); }
+  #status { margin-top:15px; font-size:.85rem; min-height:1.2em; }
+</style>
+</head>
+<body>
+
+<video id="bg-video" autoplay muted loop playsinline>
+  <source src="IMG_2261.MOV" type="video/mp4">
+</video>
+<div class="overlay"></div>
+
+<div class="container">
+  <div class="card">
+
+    <div id="page1" class="page active">
+      <h2>میای بریم بیرون ؟ 💌</h2>
+      <div class="btn-container">
+        <button id="btn-yes">اره 😍</button>
+        <button id="btn-no">نه ❌</button>
+      </div>
+      <p id="no-message" style="font-size:.9rem;margin-top:15px;"></p>
+    </div>
+
+    <div id="page2" class="page">
+      <h2>کی وقت داری؟</h2>
+      <p>یه تاریخ و ساعت خوب برام انتخاب کن!</p>
+
+      <div class="date-row">
+        <select id="input-year" aria-label="سال"></select>
+        <select id="input-month" aria-label="ماه"></select>
+        <select id="input-day" aria-label="روز"></select>
+      </div>
+      <div id="selected-weekday"></div>
+
+      <input type="time" id="input-time">
+      <button id="next-to-page3" style="width:100%;background:#ff4d4d;color:#fff;padding:12px;margin-top:10px;">بعدی ➡️</button>
+    </div>
+
+    <div id="page3" class="page">
+      <h2>خوب حالا کجا بریم؟</h2>
+      <div class="grid-options">
+        <div class="option-item" onclick="selectActivity('کافه 🧋')">کافه 🧋</div>
+        <div class="option-item" onclick="selectActivity('شهربازی 🎡')">شهربازی 🎡</div>
+        <div class="option-item" onclick="selectActivity('تئاتر و سینما 🎭')">تئاتر و سینما 🎭</div>
+        <div class="option-item" onclick="selectActivity('دوچرخه سواری 🚲')">دوچرخه‌سواری 🚲</div>
+        <div class="option-item" onclick="selectActivity('کتابخانه 📚')">کتابخانه 📚</div>
+        <div class="option-item" onclick="selectActivity('پیک‌نیک تو طبیعت 🌳')">پیک‌نیک 🌳</div>
+      </div>
+      <p id="status"></p>
+    </div>
+
+    <div id="page4" class="page">
+      <h2>خوشحالم که نگفتی نه! 😍</h2>
+      <p id="final-msg"></p>
+      <p style="font-size:.9rem;opacity:.8;">پس آماده باش، خودم میام دنبالت! 🚗💨</p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // مهم: توکن قبلی داخل فایل HTML لو رفته بود. بعد از این نسخه حتماً
+  // از BotFather یک توکن جدید بگیر و فقط اینجا قرار بده.
+  const BOT_TOKEN = 'PASTE_NEW_BOT_TOKEN_HERE';
+  const CHAT_ID = '5438206864';
+
+  let yesSize = 1;
+  let noCount = 0;
+  let selectedDate = "";
+  let selectedWeekday = "";
+  let selectedTime = "";
+  let selectedActivity = "";
+
+  const messages = ["مطمئنی؟ 😒", "فکراتو بکن 🙃", "دکمه اره داره صدات میزنه ❤️", "نه کار نمیکنه 😂"];
+  const weekdays = ["یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه"];
+  const monthNames = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+
+  const btnYes = document.getElementById('btn-yes');
+  const btnNo = document.getElementById('btn-no');
+  const noMsg = document.getElementById('no-message');
+
+  btnNo.addEventListener('mouseover', moveButton);
+  btnNo.addEventListener('click', moveButton);
+
+  function moveButton() {
+    const maxX = Math.max(10, window.innerWidth - btnNo.offsetWidth - 10);
+    const maxY = Math.max(10, window.innerHeight - btnNo.offsetHeight - 10);
+    btnNo.style.position = 'fixed';
+    btnNo.style.left = Math.random() * maxX + 'px';
+    btnNo.style.top = Math.random() * maxY + 'px';
+    btnNo.style.transform = 'none';
+    noCount++;
+    yesSize += .3;
+    btnYes.style.transform = `scale(${yesSize})`;
+    noMsg.innerText = messages[Math.min(noCount, messages.length - 1)];
+  }
+
+  btnYes.onclick = () => showPage('page2');
+
+  // تبدیل میلادی به جلالی
+  function gregorianToJalali(gy, gm, gd) {
+    const gDaysInMonth = [31,28,31,30,31,30,31,31,30,31,30,31];
+    const jDaysInMonth = [31,31,31,31,31,31,30,30,30,30,30,29];
+    let gy2 = gy - 1600, gm2 = gm - 1, gd2 = gd - 1;
+    let gDayNo = 365 * gy2 + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400);
+    for (let i=0; i<gm2; ++i) gDayNo += gDaysInMonth[i];
+    if (gm2 > 1 && ((gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0)) gDayNo++;
+    gDayNo += gd2;
+    let jDayNo = gDayNo - 79;
+    const jNp = Math.floor(jDayNo / 12053);
+    jDayNo %= 12053;
+    let jy = 979 + 33 * jNp + 4 * Math.floor(jDayNo / 1461);
+    jDayNo %= 1461;
+    if (jDayNo >= 366) {
+      jy += Math.floor((jDayNo - 1) / 365);
+      jDayNo = (jDayNo - 1) % 365;
+    }
+    let jm, jd;
+    for (let i=0; i<11 && jDayNo >= jDaysInMonth[i]; ++i) jDayNo -= jDaysInMonth[i];
+    jm = jDayNo < 31 ? Math.floor(jDayNo / 31) + 1 : Math.floor((jDayNo - 6) / 30) + 1;
+    jd = jDayNo < 31 ? (jDayNo % 31) + 1 : ((jDayNo - 6) % 30) + 1;
+    return [jy, jm, jd];
+  }
+
+  // تبدیل جلالی به میلادی
+  function jalaliToGregorian(jy, jm, jd) {
+    jy -= 979;
+    jm -= 1;
+    jd -= 1;
+    let jDayNo = 365 * jy + Math.floor(jy / 33) * 8 + Math.floor((jy % 33 + 3) / 4);
+    for (let i=0; i<jm; ++i) jDayNo += i < 6 ? 31 : 30;
+    jDayNo += jd;
+    let gDayNo = jDayNo + 79;
+    let gy = 1600 + 400 * Math.floor(gDayNo / 146097);
+    gDayNo %= 146097;
+    let leap = true;
+    if (gDayNo >= 36525) {
+      gDayNo--;
+      gy += 100 * Math.floor(gDayNo / 36524);
+      gDayNo %= 36524;
+      if (gDayNo >= 365) gDayNo++;
+      else leap = false;
+    }
+    gy += 4 * Math.floor(gDayNo / 1461);
+    gDayNo %= 1461;
+    if (gDayNo >= 366) {
+      leap = false;
+      gDayNo--;
+      gy += Math.floor(gDayNo / 365);
+      gDayNo %= 365;
+    }
+    const gdInMonth = [31, (leap ? 29 : 28), 31,30,31,30,31,31,30,31,30,31];
+    let gm = 0;
+    while (gm < 12 && gDayNo >= gdInMonth[gm]) gDayNo -= gdInMonth[gm++];
+    return [gy, gm + 1, gDayNo + 1];
+  }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  const now = new Date();
+  const todayJ = gregorianToJalali(now.getFullYear(), now.getMonth()+1, now.getDate());
+  const yearSelect = document.getElementById('input-year');
+  const monthSelect = document.getElementById('input-month');
+  const daySelect = document.getElementById('input-day');
+  const weekdayEl = document.getElementById('selected-weekday');
+
+  for (let y = todayJ[0]; y <= todayJ[0] + 3; y++) {
+    const opt = document.createElement('option');
+    opt.value = y; opt.textContent = y;
+    yearSelect.appendChild(opt);
+  }
+  monthNames.forEach((name, i) => {
+    const opt = document.createElement('option');
+    opt.value = i + 1; opt.textContent = name;
+    monthSelect.appendChild(opt);
+  });
+
+  function updateDays() {
+    const y = Number(yearSelect.value);
+    const m = Number(monthSelect.value);
+    const maxDay = m <= 6 ? 31 : (m <= 11 ? 30 : 29);
+    const old = Number(daySelect.value) || 1;
+    daySelect.innerHTML = '';
+    for (let d=1; d<=maxDay; d++) {
+      const opt = document.createElement('option');
+      opt.value = d; opt.textContent = d;
+      daySelect.appendChild(opt);
+    }
+    daySelect.value = String(Math.min(old, maxDay));
+    updateWeekday();
+  }
+
+  function updateWeekday() {
+    const jy = Number(yearSelect.value), jm = Number(monthSelect.value), jd = Number(daySelect.value);
+    const g = jalaliToGregorian(jy, jm, jd);
+    const date = new Date(g[0], g[1]-1, g[2]);
+    selectedWeekday = weekdays[date.getDay()];
+    weekdayEl.textContent = `روز هفته: ${selectedWeekday}`;
+  }
+
+  yearSelect.addEventListener('change', updateDays);
+  monthSelect.addEventListener('change', updateDays);
+  daySelect.addEventListener('change', updateWeekday);
+  updateDays();
+
+  document.getElementById('next-to-page3').onclick = () => {
+    const jy = Number(yearSelect.value), jm = Number(monthSelect.value), jd = Number(daySelect.value);
+    selectedDate = `${jy}/${pad2(jm)}/${pad2(jd)}`;
+    selectedTime = document.getElementById('input-time').value;
+    updateWeekday();
+    if (!selectedDate || !selectedTime) {
+      alert("لطفا تاریخ و ساعت رو انتخاب کن! ✨");
+      return;
+    }
+    showPage('page3');
+  };
+
+  function selectActivity(act) {
+    selectedActivity = act;
+    const finalText = `قرار ما: ${act}، ${selectedWeekday} ${selectedDate}، ساعت ${selectedTime}`;
+    document.getElementById('final-msg').innerText = finalText;
+    showPage('page4');
+    sendToTelegram();
+  }
+
+  function showPage(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+  }
+
+  async function sendToTelegram() {
+    const status = document.getElementById('status');
+    const text = `🌸 پاسخ مثبت به قرار! 💌\n\n📍 مقصد: ${selectedActivity}\n📅 تاریخ: ${selectedWeekday} ${selectedDate}\n⏰ ساعت: ${selectedTime}`;
+
+    if (BOT_TOKEN === 'PASTE_NEW_BOT_TOKEN_HERE') {
+      console.warn('توکن جدید بات را در BOT_TOKEN قرار بده.');
+      return;
+    }
+
+    try {
+      const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({chat_id: CHAT_ID, text})
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        console.error('Telegram API Error:', data);
+        if (status) status.textContent = 'ارسال به تلگرام انجام نشد؛ کنسول مرورگر را بررسی کن.';
+        return;
+      }
+      console.log('Telegram message sent successfully.');
+    } catch (e) {
+      console.error('Telegram Network Error:', e);
+      if (status) status.textContent = 'ارتباط با تلگرام برقرار نشد.';
+    }
+  }
+</script>
+</body>
+</html>
